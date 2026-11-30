@@ -27,8 +27,8 @@ func (c *Client) MyVehicle() (map[string]any, error) {
 	var last map[string]any
 	var ok bool
 	for _, call := range calls {
-		m, _, err := c.EncryptedPost(call.url,
-			[]crypto.KV{{Key: "vehicle_type", Value: call.vehicleType}}, nil)
+		m, _, err := c.encryptedPost(call.url,
+			[]crypto.KV{{Key: "vehicle_type", Value: call.vehicleType}}, nil, retryOnEOF)
 		if err != nil {
 			return nil, err
 		}
@@ -77,8 +77,8 @@ func containsVehicle(list []any, item any) bool {
 // battery, perms). Endpoint and field name verified against the reference
 // client: the serial rides in `sn_str`, not `sn`.
 func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
-	m, status, err := c.EncryptedPost(c.Hosts.EbikeHost+"/vehicle/vehicle/desktop-component",
-		[]crypto.KV{{Key: "sn_str", Value: sn}}, nil)
+	m, status, err := c.encryptedPost(c.Hosts.EbikeHost+"/vehicle/vehicle/desktop-component",
+		[]crypto.KV{{Key: "sn_str", Value: sn}}, nil, retryOnEOF)
 	if err != nil {
 		return nil, err
 	}
@@ -90,8 +90,8 @@ func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
 
 // BatteryInfo returns the battery payload; the serial rides in `wnumber`.
 func (c *Client) BatteryInfo(sn string) (map[string]any, error) {
-	m, status, err := c.EncryptedPost(c.Hosts.MotorHost+"/v6/vehicle/battery-info",
-		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil)
+	m, status, err := c.encryptedPost(c.Hosts.MotorHost+"/v6/vehicle/battery-info",
+		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnEOF)
 	if err != nil {
 		return nil, err
 	}

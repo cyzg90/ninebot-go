@@ -177,6 +177,10 @@ func BuildInner(fields []crypto.KV) []byte {
 
 // PostJSON posts a JSON body and decodes a JSON response.
 func (c *Client) PostJSON(url string, headers map[string]string, body []byte) (map[string]any, int, error) {
+	return c.postJSON(url, headers, body, singleAttempt)
+}
+
+func (c *Client) postJSON(url string, headers map[string]string, body []byte, retryEOF bool) (map[string]any, int, error) {
 	req, err := http.NewRequest(http.MethodPost, url, strings.NewReader(string(body)))
 	if err != nil {
 		return nil, 0, err
@@ -184,13 +188,9 @@ func (c *Client) PostJSON(url string, headers map[string]string, body []byte) (m
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := c.HTTP.Do(req)
+	raw, status, err := c.send(req, retryEOF)
 	if err != nil {
-		return nil, 0, err
-	}
-	raw, err := readMaybeGzip(resp)
-	if err != nil {
-		return nil, resp.StatusCode, err
+		return nil, status, err
 	}
 	if captureEnabled() {
 		capture(captureRecord{
@@ -198,15 +198,15 @@ func (c *Client) PostJSON(url string, headers map[string]string, body []byte) (m
 			URL:            url,
 			RequestHeaders: flattenHeader(req.Header),
 			RequestBody:    string(body),
-			ResponseStatus: resp.StatusCode,
+			ResponseStatus: status,
 			ResponseBody:   string(raw),
 		})
 	}
 	var m map[string]any
 	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, resp.StatusCode, fmt.Errorf("decode %s: %w (body %.200s)", url, err, string(raw))
+		return nil, status, fmt.Errorf("decode %s: %w (body %.200s)", url, err, string(raw))
 	}
-	return m, resp.StatusCode, nil
+	return m, status, nil
 }
 
 // errNoTokens is returned when credentials are missing.

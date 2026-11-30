@@ -31,6 +31,10 @@ const wrapperPlatform = 2
 // channel carries no Access-Token header, and its Uid header must hold the
 // *business* uid: the passport uuid makes the gateway answer 4103.
 func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[string]string) (map[string]any, int, error) {
+	return c.encryptedPost(url, extras, headers, singleAttempt)
+}
+
+func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[string]string, retryEOF bool) (map[string]any, int, error) {
 	inner := BuildInner(append(c.commonParams(), extras...))
 	kd := crypto.GenKeyData()
 	out, err := crypto.EncryptRequestWith(inner, kd, wrapperPlatform, crypto.DefaultTimeStamp())
@@ -69,13 +73,9 @@ func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[strin
 		h.Set(k, v)
 	}
 
-	resp, err := c.HTTP.Do(req)
+	raw, status, err := c.send(req, retryEOF)
 	if err != nil {
-		return nil, 0, err
-	}
-	raw, err := readMaybeGzip(resp)
-	if err != nil {
-		return nil, resp.StatusCode, err
+		return nil, status, err
 	}
 	plain, perr := crypto.DecryptResponse(raw, kd)
 	if captureEnabled() {
@@ -98,18 +98,18 @@ func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[strin
 				Four:  kd.Four,
 			},
 			InnerPlain:     string(inner),
-			ResponseStatus: resp.StatusCode,
+			ResponseStatus: status,
 			ResponseBody:   string(raw),
 			ResponsePlain:  plainStr,
 			Note:           note,
 		})
 	}
 	if perr != nil {
-		return nil, resp.StatusCode, perr
+		return nil, status, perr
 	}
 	var m map[string]any
 	if err := json.Unmarshal(plain, &m); err != nil {
-		return nil, resp.StatusCode, fmt.Errorf("decode %s: %w (body %.200s)", url, err, string(plain))
+		return nil, status, fmt.Errorf("decode %s: %w (body %.200s)", url, err, string(plain))
 	}
 	// The gateway double-wraps: the decrypted body is
 	// {"data": b64(businessJSON), "timeStamp": N}. Unwrap so callers get
@@ -122,7 +122,7 @@ func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[strin
 			}
 		}
 	}
-	return m, resp.StatusCode, nil
+	return m, status, nil
 }
 
 // BizUID is the identity the business APIs expect: the short uid handed out

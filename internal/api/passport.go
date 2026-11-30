@@ -1,4 +1,4 @@
-﻿package api
+package api
 
 import (
 	"encoding/json"
@@ -20,7 +20,7 @@ func (c *Client) LoginWithDevice(device, areaCode, username, password string) (m
 		"username": username,
 		"password": password,
 	}
-	return c.postPassport("/v6/user/login", params, "")
+	return c.postPassport("/v6/user/login", params, "", singleAttempt)
 }
 
 // SendCode sends an SMS verification code.
@@ -31,7 +31,7 @@ func (c *Client) SendCode(areaCode, account string) (map[string]any, error) {
 		"areaCode":    areaCode,
 		"account":     account,
 	}
-	return c.postPassport("/v4/code/phone", params, "")
+	return c.postPassport("/v4/code/phone", params, "", singleAttempt)
 }
 
 // PhoneCodeLogin consumes an SMS verification code.
@@ -45,7 +45,7 @@ func (c *Client) PhoneCodeLogin(areaCode, phone, code, region string) (map[strin
 		"code":     code,
 		"region":   region,
 	}
-	return c.postPassport("/v6/user/phoneCodeLogin", params, "")
+	return c.postPassport("/v6/user/phoneCodeLogin", params, "", singleAttempt)
 }
 
 // Refresh rotates the access token.
@@ -59,7 +59,7 @@ func (c *Client) Refresh() (map[string]any, error) {
 		"accessToken":  c.Tokens.AccessToken,
 		"refreshToken": c.Tokens.RefreshToken,
 	}
-	return c.postPassport("/v3/user/refresh", params, "")
+	return c.postPassport("/v3/user/refresh", params, "", singleAttempt)
 }
 
 // V5User verifies the token and returns the profile.
@@ -69,20 +69,20 @@ func (c *Client) V5User() (map[string]any, error) {
 	if c.Tokens == nil {
 		return nil, errNoTokens
 	}
-	return c.postPassport("/v5/user", map[string]string{}, c.Tokens.AccessToken)
+	return c.postPassport("/v5/user", map[string]string{}, c.Tokens.AccessToken, retryOnEOF)
 }
 
 // postPassport issues a plaintext Passport request: a JSON body of the
 // params plus the signed header set (Content-Type / Clientid / Timestamp
 // / Sign / App_version / Os / Os_language / Os_version, and Authorization
 // when auth is non-empty). No NET envelope on this channel.
-func (c *Client) postPassport(path string, params map[string]string, auth string) (map[string]any, error) {
+func (c *Client) postPassport(path string, params map[string]string, auth string, retryEOF bool) (map[string]any, error) {
 	body, err := json.Marshal(params)
 	if err != nil {
 		return nil, err
 	}
 	headers := c.passportHeaders(path, params, auth)
-	m, status, err := c.PostJSON(c.Hosts.PassportBase+path, headers, body)
+	m, status, err := c.postJSON(c.Hosts.PassportBase+path, headers, body, retryEOF)
 	if err != nil {
 		return nil, err
 	}
