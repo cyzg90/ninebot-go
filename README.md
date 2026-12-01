@@ -21,6 +21,7 @@
 - 完整逆向了 Ninebot 的 NET 加密协议（AES-128-CBC + RSA-1024）
 - 与原版 App 流量逐字节对齐，只读链路已验证
 - 三种使用方式：CLI 命令 / Web 界面 / MCP 工具
+- 只读 API 请求在传输层 EOF 时自动重试一次
 
 ## 功能一览
 
@@ -197,11 +198,10 @@ Ninebot 的业务 API 使用自定义的 NET 加密协议，本项目的核心�
 **已验证（与原版逐字节对齐）：**
 - vehicles / status / battery / travel 的输出与 PyPI 原版二进制完全一致
 - 加密信封字段顺序、类型、分隔符均经过真实流量校准
+- 登录链路（Passport 登录 → BusinessLogin 换业务 UID → 业务 API）已用真实流量验证
 
 **待完成：**
 - 车控命令（bell / engine-start / engine-stop / buck）使用独立的 control RSA 公钥，尚未联调
-- 登录链路请求形状已修正但未在本轮重跑
-- 响应 `s` 字段验签：服务器公钥未定位，当前忽略
 
 ## 许可
 
