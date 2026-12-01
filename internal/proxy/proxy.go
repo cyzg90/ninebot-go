@@ -186,6 +186,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/vehicles/{sn}/battery", s.requireBearerFor(func(w http.ResponseWriter, r *http.Request) {
 		s.vehicleGet(w, r.PathValue("sn"), func(sn string) (map[string]any, error) { return s.Client.BatteryInfo(sn) })
 	}))
+	mux.HandleFunc("/vehicles/{sn}/mileage", s.requireBearerFor(func(w http.ResponseWriter, r *http.Request) {
+		s.vehicleGet(w, r.PathValue("sn"), func(sn string) (map[string]any, error) { return s.Client.VehicleInfo(sn) })
+	}))
 	mux.HandleFunc("/vehicles/{sn}/travel", s.requireBearerFor(s.handleTravelList))
 	mux.HandleFunc("/vehicles/{sn}/travel/{detail}", s.requireBearerFor(func(w http.ResponseWriter, r *http.Request) {
 		detail := r.PathValue("detail")

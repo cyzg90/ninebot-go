@@ -37,6 +37,7 @@ var webCmd = &cobra.Command{
 		mux.HandleFunc("/api/vehicles", handleWebVehicles)
 		mux.HandleFunc("/api/status", handleWebStatus)
 		mux.HandleFunc("/api/battery", handleWebBattery)
+		mux.HandleFunc("/api/mileage", handleWebMileage)
 		mux.HandleFunc("/api/travel", handleWebTravel)
 		mux.HandleFunc("/api/control", handleWebControl)
 
@@ -380,6 +381,33 @@ func handleWebBattery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m, err := cl.BatteryInfo(sn)
+	if err != nil {
+		webFail(w, 502, err.Error())
+		return
+	}
+	if !api.IsBizSuccess(m) {
+		webFail(w, 502, webMsg(m))
+		return
+	}
+	webWrite(w, 200, firstObject(m["data"]))
+}
+
+func handleWebMileage(w http.ResponseWriter, r *http.Request) {
+	sn := r.URL.Query().Get("sn")
+	if sn == "" {
+		webFail(w, 400, "missing sn")
+		return
+	}
+	cl, d, tok, err := webSession()
+	if err != nil {
+		webFail(w, 500, err.Error())
+		return
+	}
+	if err := ensureBusinessUID(cl, d, tok); err != nil {
+		webFail(w, 500, err.Error())
+		return
+	}
+	m, err := cl.VehicleInfo(sn)
 	if err != nil {
 		webFail(w, 502, err.Error())
 		return

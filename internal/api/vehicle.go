@@ -88,6 +88,21 @@ func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
 	return m, nil
 }
 
+// VehicleInfo returns the vehicle profile (frame number, native odometer,
+// latest trail). The `total_mileage` field is the all-time odometer the
+// app shows on its device-info page; the serial rides in `wnumber`.
+func (c *Client) VehicleInfo(sn string) (map[string]any, error) {
+	m, status, err := c.encryptedPost(c.Hosts.EbikeHost+"/vehicle/vehicle/vehicle-info",
+		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnEOF)
+	if err != nil {
+		return nil, err
+	}
+	if status != 200 {
+		return nil, &Error{Status: status, Message: strField(m, "message")}
+	}
+	return m, nil
+}
+
 // BatteryInfo returns the battery payload; the serial rides in `wnumber`.
 func (c *Client) BatteryInfo(sn string) (map[string]any, error) {
 	m, status, err := c.encryptedPost(c.Hosts.MotorHost+"/v6/vehicle/battery-info",

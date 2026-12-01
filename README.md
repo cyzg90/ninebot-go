@@ -34,6 +34,7 @@
 | `ninecli status SN` | 车辆状态（位置、电量、锁、权限） |
 | `ninecli battery SN` | 电池详情（电压、温度、循环次数） |
 | `ninecli travel SN` | 骑行记录（默认当月） |
+| `ninecli mileage SN` | 累计总里程 |
 | `ninecli bell SN` | 寻车铃 |
 | `ninecli engine-start SN` | 开机 / 解锁（需确认） |
 | `ninecli engine-stop SN` | 关机 / 落锁（需确认） |
@@ -77,6 +78,7 @@ ninecli vehicles                    # 查看车辆列表
 ninecli status N1DEC2315J0435       # 查看车辆状态
 ninecli battery N1DEC2315J0435      # 查看电池信息
 ninecli travel N1DEC2315J0435        # 查看骑行记录
+ninecli mileage N1DEC2315J0435       # 查看累计总里程
 ```
 
 ### 4. Web 界面（推荐日常使用）
@@ -112,6 +114,7 @@ GET    /whoami                          # 当前用户
 GET    /vehicles                        # 车辆列表
 GET    /vehicles/{sn}/status            # 车辆状态
 GET    /vehicles/{sn}/battery           # 电池信息
+GET    /vehicles/{sn}/mileage            # 累计总里程
 GET    /vehicles/{sn}/travel?month=YYYYMM  # 骑行记录
 GET    /vehicles/{sn}/travel/{id}       # 单次骑行详情
 POST   /vehicles/{sn}/engine/start      # 开机
@@ -128,7 +131,7 @@ ninecli serve --bind 127.0.0.1:18009 --token mysecret
 
 ## MCP 工具
 
-`ninecli mcp` 将 14 个工具暴露为 MCP（Model Context Protocol）接口，可被 AI 助手调用：
+`ninecli mcp` 将 15 个工具暴露为 MCP（Model Context Protocol）接口，可被 AI 助手调用：
 
 | 工具 | 说明 |
 |------|------|
@@ -140,6 +143,7 @@ ninecli serve --bind 127.0.0.1:18009 --token mysecret
 | `vehicles` | 列出车辆 |
 | `vehicle_status` | 车辆状态 |
 | `vehicle_battery` | 电池信息 |
+| `vehicle_mileage` | 累计总里程 |
 | `travel` | 骑行记录 |
 | `travel_detail` | 单次骑行详情 |
 | `engine_start` | 开机（需用户确认） |
@@ -162,6 +166,7 @@ ninebot-go/
 │   ├── vehicles.go     # 车辆列表
 │   ├── battery.go      # 电池信息
 │   ├── travel.go       # 骑行记录
+│   ├── mileage.go      # 累计总里程
 │   ├── control.go      # 车控（铃 / 开关机 / 坐桶）
 │   ├── serve.go        # REST 代理
 │   ├── mcp.go          # MCP 服务器

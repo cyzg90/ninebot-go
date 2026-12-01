@@ -212,6 +212,21 @@ func registerTools(server *mcp.Server, rt *Runtime) {
 	})
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name:        "vehicle_mileage",
+		Description: "Show the vehicle's all-time odometer (app total mileage) and frame number.",
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in snInput) (*mcp.CallToolResult, any, error) {
+		c, _, err := rt.Client()
+		if err != nil {
+			return nil, nil, err
+		}
+		m, err := c.VehicleInfo(in.SN)
+		if err != nil {
+			return nil, nil, err
+		}
+		return unwrap(m, nil)
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:        "travel",
 		Description: "Ride history list for one month (default current).",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in travelInput) (*mcp.CallToolResult, any, error) {

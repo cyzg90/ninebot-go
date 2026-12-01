@@ -151,6 +151,7 @@ button{font-family:inherit}
           <div class="det-tabs">
             <button class="on" id="dt-status" onclick="detTab('status')">状态</button>
             <button id="dt-battery" onclick="detTab('battery')">电池</button>
+            <button id="dt-mileage" onclick="detTab('mileage')">里程</button>
             <button id="dt-travel" onclick="detTab('travel')">骑行记录</button>
           </div>
           <div id="det-content"><div class="empty">加载中…</div></div>
@@ -300,10 +301,11 @@ function selectVehicle(sn){
 
 function detTab(t){
   state.tab=t;
-  ['status','battery','travel'].forEach(function(x){ $('dt-'+x).className = x===t?'on':'' });
+  ['status','battery','mileage','travel'].forEach(function(x){ $('dt-'+x).className = x===t?'on':'' });
   var sn=state.sel; if(!sn) return;
   var path = t==='status'?('/api/status?sn='+encodeURIComponent(sn))
            : t==='battery'?('/api/battery?sn='+encodeURIComponent(sn))
+           : t==='mileage'?('/api/mileage?sn='+encodeURIComponent(sn))
            : ('/api/travel?sn='+encodeURIComponent(sn));
   $('det-content').innerHTML='<div class="empty"><span class="spin dark"></span> 加载中…</div>';
   api(path).then(function(m){ if(state.sel===sn){ state.tabData=m; renderDet(t,m) } })
@@ -346,6 +348,19 @@ function renderDet(t,m){
       });
     }
     el.innerHTML=h2;
+  } else if(t==='mileage'){
+    var h4='<div class="kv">';
+    h4+=cell('累计总里程', m.total_mileage!=null?m.total_mileage+' km':'--');
+    h4+=cell('车架号', m.identification_number||'--');
+    h4+='</div>';
+    var trail = m.latest_trail;
+    if(trail && trail.mileage!=null){
+      h4+='<div class="kv" style="margin-top:10px">';
+      h4+=cell('最近骑行', (trail.mileage/1000).toFixed(1)+' km');
+      if(trail.speed_kmh!=null) h4+=cell('最高速度', trail.speed_kmh+' km/h');
+      h4+='</div>';
+    }
+    el.innerHTML=h4;
   } else {
     var data = m.data||m;
     var list = data.travels||data.list||data.records||[];
