@@ -34,7 +34,7 @@ func (c *Client) TravelList(sn, yyyymm string) (map[string]any, error) {
 		{Key: "page", Value: "1"},
 		{Key: "current_version", Value: appVersion},
 	}
-	m, _, err := c.encryptedPost(c.Hosts.TravelHost+"/app-api/travel/v6/travel-list2", extras, c.travelHeaders(), retryOnEOF)
+	m, _, err := c.encryptedPost(c.Hosts.TravelHost+"/app-api/travel/v6/travel-list2", extras, c.travelHeaders(), retryOnTransportError)
 	return m, err
 }
 
@@ -47,7 +47,7 @@ func (c *Client) TravelDetail(sn, travelID string) (map[string]any, error) {
 		{Key: "travel_id", Value: travelID},
 		{Key: "current_version", Value: appVersion},
 	}
-	m, _, err := c.encryptedPost(c.Hosts.TravelHost+"/app-api/travel/v6/travel-info", extras, c.travelHeaders(), retryOnEOF)
+	m, _, err := c.encryptedPost(c.Hosts.TravelHost+"/app-api/travel/v6/travel-info", extras, c.travelHeaders(), retryOnTransportError)
 	return m, err
 }
 

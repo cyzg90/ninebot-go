@@ -28,7 +28,7 @@ func (c *Client) MyVehicle() (map[string]any, error) {
 	var ok bool
 	for _, call := range calls {
 		m, _, err := c.encryptedPost(call.url,
-			[]crypto.KV{{Key: "vehicle_type", Value: call.vehicleType}}, nil, retryOnEOF)
+			[]crypto.KV{{Key: "vehicle_type", Value: call.vehicleType}}, nil, retryOnTransportError)
 		if err != nil {
 			return nil, err
 		}
@@ -78,7 +78,7 @@ func containsVehicle(list []any, item any) bool {
 // client: the serial rides in `sn_str`, not `sn`.
 func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
 	m, status, err := c.encryptedPost(c.Hosts.EbikeHost+"/vehicle/vehicle/desktop-component",
-		[]crypto.KV{{Key: "sn_str", Value: sn}}, nil, retryOnEOF)
+		[]crypto.KV{{Key: "sn_str", Value: sn}}, nil, retryOnTransportError)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
 // app shows on its device-info page; the serial rides in `wnumber`.
 func (c *Client) VehicleInfo(sn string) (map[string]any, error) {
 	m, status, err := c.encryptedPost(c.Hosts.EbikeHost+"/vehicle/vehicle/vehicle-info",
-		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnEOF)
+		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnTransportError)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (c *Client) VehicleInfo(sn string) (map[string]any, error) {
 // BatteryInfo returns the battery payload; the serial rides in `wnumber`.
 func (c *Client) BatteryInfo(sn string) (map[string]any, error) {
 	m, status, err := c.encryptedPost(c.Hosts.MotorHost+"/v6/vehicle/battery-info",
-		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnEOF)
+		[]crypto.KV{{Key: "wnumber", Value: sn}}, nil, retryOnTransportError)
 	if err != nil {
 		return nil, err
 	}

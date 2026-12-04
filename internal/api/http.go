@@ -2,28 +2,26 @@ package api
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"net/http"
 )
 
 const (
-	singleAttempt = false
-	retryOnEOF    = true
+	singleAttempt         = false
+	retryOnTransportError = true
 )
 
-// send reads the response and may replay a read-only request once if the
-// transport hit EOF before returning a response.
-func (c *Client) send(req *http.Request, retryEOF bool) ([]byte, int, error) {
-	if retryEOF && c.HTTP.Timeout > 0 {
+// send reads the response and, when enabled, retries the request once if the
+// transport fails before returning a response.
+func (c *Client) send(req *http.Request, retryTransportError bool) ([]byte, int, error) {
+	if retryTransportError && c.HTTP.Timeout > 0 {
 		ctx, cancel := context.WithTimeout(req.Context(), c.HTTP.Timeout)
 		defer cancel()
 		req = req.WithContext(ctx)
 	}
 
 	resp, err := c.HTTP.Do(req)
-	if retryEOF && resp == nil && errors.Is(err, io.EOF) && req.Context().Err() == nil {
+	if retryTransportError && err != nil && resp == nil && req.Context().Err() == nil {
 		retry := req.Clone(req.Context())
 		if req.Body != nil && req.Body != http.NoBody {
 			if req.GetBody == nil {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ func (f testTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
-func TestEOFRetry(t *testing.T) {
+func TestTransportErrorRetry(t *testing.T) {
 	status := func(c *Client) (map[string]any, error) { return c.DesktopComponent("test-sn") }
 	tests := []struct {
 		name     string
@@ -32,7 +33,7 @@ func TestEOFRetry(t *testing.T) {
 		{name: "encrypted query", call: status, firstErr: io.EOF, attempts: 2},
 		{name: "passport query", call: (*Client).V5User, firstErr: fmt.Errorf("read response: %w", io.EOF), attempts: 2},
 		{name: "retry also fails", call: status, firstErr: io.EOF, againErr: io.EOF, wantErr: io.EOF, attempts: 2},
-		{name: "other transport error", call: status, firstErr: io.ErrUnexpectedEOF, wantErr: io.ErrUnexpectedEOF, attempts: 1},
+		{name: "connection reset", call: status, firstErr: syscall.ECONNRESET, attempts: 2},
 		{name: "truncated response body", call: status, body: "\x1f\x8b", wantErr: io.ErrUnexpectedEOF, attempts: 1},
 		{name: "vehicle control", call: func(c *Client) (map[string]any, error) {
 			return c.Control("bell", "test-sn")
@@ -40,6 +41,9 @@ func TestEOFRetry(t *testing.T) {
 		{name: "send code", call: func(c *Client) (map[string]any, error) {
 			return c.SendCode("86", "test-account")
 		}, firstErr: io.EOF, wantErr: io.EOF, attempts: 1},
+		{name: "password login", call: func(c *Client) (map[string]any, error) {
+			return c.Login("86", "test-account", "test-password")
+		}, firstErr: syscall.ECONNRESET, attempts: 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

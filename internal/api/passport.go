@@ -20,7 +20,7 @@ func (c *Client) LoginWithDevice(device, areaCode, username, password string) (m
 		"username": username,
 		"password": password,
 	}
-	return c.postPassport("/v6/user/login", params, "", singleAttempt)
+	return c.postPassport("/v6/user/login", params, "", retryOnTransportError)
 }
 
 // SendCode sends an SMS verification code.
@@ -69,20 +69,20 @@ func (c *Client) V5User() (map[string]any, error) {
 	if c.Tokens == nil {
 		return nil, errNoTokens
 	}
-	return c.postPassport("/v5/user", map[string]string{}, c.Tokens.AccessToken, retryOnEOF)
+	return c.postPassport("/v5/user", map[string]string{}, c.Tokens.AccessToken, retryOnTransportError)
 }
 
 // postPassport issues a plaintext Passport request: a JSON body of the
 // params plus the signed header set (Content-Type / Clientid / Timestamp
 // / Sign / App_version / Os / Os_language / Os_version, and Authorization
 // when auth is non-empty). No NET envelope on this channel.
-func (c *Client) postPassport(path string, params map[string]string, auth string, retryEOF bool) (map[string]any, error) {
+func (c *Client) postPassport(path string, params map[string]string, auth string, retryTransportError bool) (map[string]any, error) {
 	body, err := json.Marshal(params)
 	if err != nil {
 		return nil, err
 	}
 	headers := c.passportHeaders(path, params, auth)
-	m, status, err := c.postJSON(c.Hosts.PassportBase+path, headers, body, retryEOF)
+	m, status, err := c.postJSON(c.Hosts.PassportBase+path, headers, body, retryTransportError)
 	if err != nil {
 		return nil, err
 	}

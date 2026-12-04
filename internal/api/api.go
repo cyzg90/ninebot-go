@@ -180,7 +180,7 @@ func (c *Client) PostJSON(url string, headers map[string]string, body []byte) (m
 	return c.postJSON(url, headers, body, singleAttempt)
 }
 
-func (c *Client) postJSON(url string, headers map[string]string, body []byte, retryEOF bool) (map[string]any, int, error) {
+func (c *Client) postJSON(url string, headers map[string]string, body []byte, retryTransportError bool) (map[string]any, int, error) {
 	req, err := http.NewRequest(http.MethodPost, url, strings.NewReader(string(body)))
 	if err != nil {
 		return nil, 0, err
@@ -188,7 +188,7 @@ func (c *Client) postJSON(url string, headers map[string]string, body []byte, re
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	raw, status, err := c.send(req, retryEOF)
+	raw, status, err := c.send(req, retryTransportError)
 	if err != nil {
 		return nil, status, err
 	}

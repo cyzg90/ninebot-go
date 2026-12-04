@@ -34,7 +34,7 @@ func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[strin
 	return c.encryptedPost(url, extras, headers, singleAttempt)
 }
 
-func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[string]string, retryEOF bool) (map[string]any, int, error) {
+func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[string]string, retryTransportError bool) (map[string]any, int, error) {
 	inner := BuildInner(append(c.commonParams(), extras...))
 	kd := crypto.GenKeyData()
 	out, err := crypto.EncryptRequestWith(inner, kd, wrapperPlatform, crypto.DefaultTimeStamp())
@@ -73,7 +73,7 @@ func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[strin
 		h.Set(k, v)
 	}
 
-	raw, status, err := c.send(req, retryEOF)
+	raw, status, err := c.send(req, retryTransportError)
 	if err != nil {
 		return nil, status, err
 	}
