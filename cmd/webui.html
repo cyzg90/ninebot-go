@@ -41,6 +41,8 @@ button{font-family:inherit}
 .tabs{display:flex;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:16px}
 .tabs button{flex:1;border:none;background:transparent;padding:7px;border-radius:6px;font-size:13px;cursor:pointer;color:var(--mut)}
 .tabs button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.sms-tab{display:flex;flex:1;cursor:not-allowed}
+.sms-tab button:disabled{opacity:.65;pointer-events:none}
 .fld{margin-bottom:12px}
 .fld label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .fld input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;transition:.15s}
@@ -118,7 +120,9 @@ button{font-family:inherit}
     <div class="err" id="auth-err"></div>
     <div class="tabs">
       <button id="tab-pass" class="on" onclick="switchTab('pass')">密码登录</button>
-      <button id="tab-sms" onclick="switchTab('sms')">短信登录</button>
+      <span class="sms-tab" title="当前短信验证码登录功能暂不可用">
+        <button id="tab-sms" disabled>短信登录</button>
+      </span>
     </div>
     <div id="form-pass">
       <div class="fld"><label>手机号</label><input id="in-user" placeholder="+86 手机号" autocomplete="username"></div>

@@ -71,6 +71,8 @@ ninecli login-code -m 手机号     # 发送验证码
 ninecli login-code -c 验证码    # 消费验证码完成登录
 ```
 
+> 发送短信验证码前需要完成滑块验证，当前短信验证码登录功能暂不可用。请使用上面的密码登录方式。
+
 ### 3. 使用
 
 ```bash
@@ -81,7 +83,7 @@ ninecli travel N1DEC2315J0435        # 查看骑行记录
 ninecli mileage N1DEC2315J0435       # 查看累计总里程
 ```
 
-### 4. Web 界面（推荐日常使用）
+### 4. Web 界面
 
 ```bash
 ninecli web    # 自动打开浏览器 http://127.0.0.1:8080
