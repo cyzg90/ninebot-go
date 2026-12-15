@@ -54,10 +54,12 @@ func (c *Client) Refresh() (map[string]any, error) {
 	if c.Tokens == nil || c.Tokens.RefreshToken == "" {
 		return nil, errNoTokens
 	}
+	// Server DTO fields are snake_case (access_token/refresh_token); sending
+	// camelCase leaves both blank -> 90002 "args missing" / "must not be blank".
 	params := map[string]string{
-		"device":       "IOS",
-		"accessToken":  c.Tokens.AccessToken,
-		"refreshToken": c.Tokens.RefreshToken,
+		"device":        "IOS",
+		"access_token":  c.Tokens.AccessToken,
+		"refresh_token": c.Tokens.RefreshToken,
 	}
 	return c.postPassport("/v3/user/refresh", params, "", singleAttempt)
 }
