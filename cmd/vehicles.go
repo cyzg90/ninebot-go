@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -76,17 +78,41 @@ var statusCmd = &cobra.Command{
 			printJSON(obj)
 			return nil
 		}
-		fmt.Printf("%s «%s»\n", args[0], strField(obj, "ble_name"))
-		if loc, ok := obj["loc"].(map[string]any); ok {
-			fmt.Printf("  location: lat=%v lon=%v  (lock=%v)\n", loc["lat"], loc["lon"], loc["lock"])
-		}
-		fmt.Printf("  battery : %v%%   range=%vm   charging=%v\n",
-			strField(obj, "dump_energy"), numField(obj, "range"), obj["charging"])
-		if pwr, ok := obj["pwr"]; ok {
-			fmt.Printf("  pwr=%v\n", pwr)
-		}
+		writeStatus(c.OutOrStdout(), args[0], obj)
 		return nil
 	},
+}
+
+func statusValue(v any, unit string) string {
+	if v == nil || v == "" {
+		return "-"
+	}
+	return fmt.Sprint(v) + unit
+}
+
+func statusRange(obj map[string]any) string {
+	if v := obj["range"]; v != nil && v != "" {
+		meters, err := strconv.ParseFloat(fmt.Sprint(v), 64)
+		if err == nil {
+			return statusValue(meters/1000, "km")
+		}
+	}
+	km, err := strconv.ParseFloat(fmt.Sprint(obj["estimate_mileage"]), 64)
+	if err != nil {
+		return "-"
+	}
+	return statusValue(km, "km")
+}
+
+func writeStatus(w io.Writer, sn string, obj map[string]any) {
+	fmt.Fprintf(w, "%s «%s»\n", sn, strField(obj, "ble_name"))
+	if loc, ok := obj["loc"].(map[string]any); ok {
+		fmt.Fprintf(w, "  location: lat=%v lon=%v  (lock=%v)\n", loc["lat"], loc["lon"], loc["lock"])
+	}
+	fmt.Fprintf(w, "  battery=%v%%   range=%s   charging=%v\n", obj["dump_energy"], statusRange(obj), obj["charging"])
+	if pwr, ok := obj["pwr"]; ok {
+		fmt.Fprintf(w, "  pwr=%v\n", pwr)
+	}
 }
 
 // listPayload returns the vehicle array of a business envelope.
