@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -35,6 +36,10 @@ func (c *Client) EncryptedPost(url string, extras []crypto.KV, headers map[strin
 }
 
 func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[string]string, retryTransportError bool) (map[string]any, int, error) {
+	return c.encryptedPostContext(context.Background(), url, extras, headers, retryTransportError)
+}
+
+func (c *Client) encryptedPostContext(ctx context.Context, url string, extras []crypto.KV, headers map[string]string, retryTransportError bool) (map[string]any, int, error) {
 	inner := BuildInner(append(c.commonParams(), extras...))
 	kd := crypto.GenKeyData()
 	out, err := crypto.EncryptRequestWith(inner, kd, wrapperPlatform, crypto.DefaultTimeStamp())
@@ -42,7 +47,7 @@ func (c *Client) encryptedPost(url string, extras []crypto.KV, headers map[strin
 		return nil, 0, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
 	if err != nil {
 		return nil, 0, err
 	}

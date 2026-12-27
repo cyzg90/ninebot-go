@@ -1,6 +1,9 @@
 package api
 
 import (
+	"context"
+	"time"
+
 	"ninecli/internal/crypto"
 )
 
@@ -86,6 +89,35 @@ func (c *Client) DesktopComponent(sn string) (map[string]any, error) {
 		return nil, &Error{Status: status, Message: strField(m, "message")}
 	}
 	return m, nil
+}
+
+// VehicleStatus queries optional radio and speed telemetry. Limit each
+// gateway separately so a stalled ebike request leaves time for motor.
+func (c *Client) VehicleStatus(ctx context.Context, sn string) (map[string]any, error) {
+	extras := []crypto.KV{{Key: "wnumber", Value: sn}}
+	headers := map[string]string{"Business-Type": "2"}
+	var m map[string]any
+	var err error
+	for _, host := range []string{c.Hosts.EbikeHost, c.Hosts.MotorHost} {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		attempt, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+		var status int
+		m, status, err = c.encryptedPostContext(attempt, host+"/vehicle/vehicle/vehicle-status", extras, headers, retryOnTransportError)
+		cancel()
+		if err != nil {
+			continue
+		}
+		if status != 200 {
+			err = &Error{Status: status, Message: strField(m, "message")}
+			continue
+		}
+		if data, ok := m["data"].(map[string]any); IsBizSuccess(m) && ok && len(data) > 0 {
+			return m, nil
+		}
+	}
+	return m, err
 }
 
 // VehicleInfo returns the vehicle profile (frame number, native odometer,

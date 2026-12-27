@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"strconv"
@@ -52,7 +53,7 @@ var vehiclesCmd = &cobra.Command{
 
 var statusCmd = &cobra.Command{
 	Use:   "status SN",
-	Short: "Show vehicle status (location, battery, lock, acc, perms)",
+	Short: "Show vehicle status (location, battery, lock, signal, speed, location delay)",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(c *cobra.Command, args []string) error {
 		cl, d, err := newBusinessForCmd()
@@ -66,6 +67,18 @@ var statusCmd = &cobra.Command{
 		if err := ensureBusinessUID(cl, d, tok); err != nil {
 			return err
 		}
+		ctx, cancel := context.WithCancel(c.Context())
+		defer cancel()
+		telemetry := make(chan map[string]any, 1)
+		go func() {
+			m, err := cl.VehicleStatus(ctx, args[0])
+			if err != nil || !api.IsBizSuccess(m) {
+				telemetry <- nil
+				return
+			}
+			data, _ := m["data"].(map[string]any)
+			telemetry <- data
+		}()
 		m, err := cl.DesktopComponent(args[0])
 		if err != nil {
 			return err
@@ -74,6 +87,7 @@ var statusCmd = &cobra.Command{
 			return fmt.Errorf("status failed: %s", bizMsg(m))
 		}
 		obj := firstObject(m["data"])
+		addTelemetry(obj, <-telemetry)
 		if flagJSON {
 			printJSON(obj)
 			return nil
@@ -81,6 +95,14 @@ var statusCmd = &cobra.Command{
 		writeStatus(c.OutOrStdout(), args[0], obj)
 		return nil
 	},
+}
+
+func addTelemetry(obj, data map[string]any) {
+	sq, _ := data["SQ"].(map[string]any)
+	obj["gsm"] = sq["GSM"]
+	obj["gnss"] = sq["GNSS"]
+	obj["speed"] = data["curspeed"]
+	obj["delay"] = sq["loc_delay_seconds"]
 }
 
 func statusValue(v any, unit string) string {
@@ -110,6 +132,7 @@ func writeStatus(w io.Writer, sn string, obj map[string]any) {
 		fmt.Fprintf(w, "  location: lat=%v lon=%v  (lock=%v)\n", loc["lat"], loc["lon"], loc["lock"])
 	}
 	fmt.Fprintf(w, "  battery=%v%%   range=%s   charging=%v\n", obj["dump_energy"], statusRange(obj), obj["charging"])
+	fmt.Fprintf(w, "  gsm=%s   gnss=%s   speed=%s   delay=%s\n", statusValue(obj["gsm"], ""), statusValue(obj["gnss"], ""), statusValue(obj["speed"], "km/h"), statusValue(obj["delay"], "s"))
 	if pwr, ok := obj["pwr"]; ok {
 		fmt.Fprintf(w, "  pwr=%v\n", pwr)
 	}

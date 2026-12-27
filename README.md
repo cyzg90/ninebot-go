@@ -31,7 +31,7 @@
 | `ninecli login-code` | 短信验证码登录 |
 | `ninecli whoami` | 查看当前登录账号 |
 | `ninecli vehicles` | 列出所有车辆（自有 + 共享） |
-| `ninecli status SN` | 车辆状态（位置、电量、锁、权限） |
+| `ninecli status SN` | 车辆状态（位置、电量、续航、锁、信号、上报速度和定位延迟） |
 | `ninecli battery SN` | 电池详情（电压、温度、循环次数） |
 | `ninecli travel SN` | 骑行记录（默认当月） |
 | `ninecli mileage SN` | 累计总里程 |
@@ -190,24 +190,28 @@ ninebot-go/
 
 Ninebot 的业务 API 使用自定义的 NET 加密协议，本项目的核心价值在于完整逆向了这套协议：
 
-**请求加密流程：**
+### 请求加密流程
+
 1. 业务参数序列化为有序 JSON，追加 `serviceTime`、`nonce`、`checkcode`
 2. 生成随机 AES-128 密钥（KReq），加密 keyData JSON 得到 `d` 字段
 3. RSA-1024 加密 KReq 得到 `k` 字段
 4. 组装信封 `{"d":"...","h":"...","k":"...","p":"101","t":"0"}`
 
-**响应解密流程：**
+### 响应解密流程
+
 1. 服务器返回 `{"v":101,"s":"签名","r":"密文"}`
 2. 用四个 keyData 字符串推导出 AES 密钥（DeriveKey）
 3. 解密 `r` 字段得到 `{"data":"base64(业务JSON)"}`
 4. 解码内层 base64 得到最终业务数据
 
-**已验证（与原版逐字节对齐）：**
-- vehicles / status / battery / travel 的输出与 PyPI 原版二进制完全一致
+### 已验证
+
+- vehicles / status / battery / travel 可输出
 - 加密信封字段顺序、类型、分隔符均经过真实流量校准
 - 登录链路（Passport 登录 → BusinessLogin 换业务 UID → 业务 API）已用真实流量验证
 
-**待完成：**
+### 待验证
+
 - 车控命令（bell / engine-start / engine-stop / buck）使用独立的 control RSA 公钥，尚未联调
 
 ## 许可
